@@ -46,4 +46,3 @@ EICAR test file, 62 detections on VirusTotal, above the threshold of 8, alert de
 
 - VirusTotal Downloads Scanner.json
 - Teks_Project2_VirusTotal_Downloads_Scanner_Documentation.pdf
-- screenshots/
