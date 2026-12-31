@@ -1,0 +1,212 @@
+{
+  "name": "VirusTotal Downloads Scanner",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1248,
+        -432
+      ],
+      "id": "20666bb9-c6de-48c5-8731-7e1843cfef55",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/downloads/*",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -1024,
+        -432
+      ],
+      "id": "590494e5-a1c2-44c9-a383-42804d150d57",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "binaryData": true,
+        "dataPropertyName": "hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        -624
+      ],
+      "id": "9f71aa09-d0a4-4240-ae44-158def892f7e",
+      "name": "Crypto"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.virustotal.com/api/v3/files/{{ $json.hash }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "virusTotalApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -528,
+        -48
+      ],
+      "id": "6da485d3-e30e-4ace-b448-fe26aa087b07",
+      "name": "HTTP Request",
+      "credentials": {
+        "virusTotalApi": {
+          "id": "s281V1MZykqQ4jSI",
+          "name": "VirusTotal account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "51ba9171-11ca-4a09-afee-1ead8d018454",
+              "leftValue": "={{ $json.data?.attributes?.last_analysis_stats?.malicious ?? 4 }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -176,
+        -384
+      ],
+      "id": "9e7f3e9b-39aa-4e0d-a19e-a4497952228f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0D0AGUS5M3",
+          "mode": "list",
+          "cachedResultName": "all-soc-alert-bot"
+        },
+        "text": "=🚨 *Malicious File Detected* • Label: {{ $json.data.attributes.popular_threat_classification.suggested_threat_label }} • File: {{ $json.data.attributes.meaningful_name }} • SHA-256: `{{ $json.data.id }}` • Detections: *{{ $json.data.attributes.last_analysis_stats.malicious }}* • Report: https://www.virustotal.com/gui/file/{{ $json.data.id }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        96,
+        -432
+      ],
+      "id": "f56bda35-b33d-4084-ae04-27be040a3dcd",
+      "name": "Send a message",
+      "webhookId": "c4da3197-4e92-40a4-9d0e-39f407048776",
+      "executeOnce": false,
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "h4BW5HmitKwVYJqp",
+          "name": "Slack account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Crypto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d49982b0-9970-4d37-b101-9dc7e7251fba",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d4ac9d8225bd6d1fded6e3cf075a723913e674db0591ba4223440a8fdb6779f9"
+  },
+  "nodeGroups": [],
+  "id": "5vCOmdc07GtWAKUC",
+  "tags": []
+}
